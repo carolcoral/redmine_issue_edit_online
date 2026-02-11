@@ -57,9 +57,22 @@ const setCSRFTokenInput = function(token){
 
 /* Generate edit block */
 const getEditFormHTML = function(attribute){
-	let formElement =  document.querySelector('#issue_' + attribute + "_id");
-	formElement = formElement ? formElement : document.querySelector('#issue_' + attribute);
-	formElement = formElement ? formElement : document.querySelector('#' + attribute);
+	let formElement = null;
+	
+	// Special handling for description field to ensure we find it in Redmine 6.x
+	if(attribute === "description") {
+		formElement = document.querySelector('#issue_description');
+		if(!formElement) {
+			formElement = document.querySelector('textarea[name="issue[description]"]');
+		}
+	}
+	
+	// General case for other fields
+	if(!formElement) {
+		formElement = document.querySelector('#issue_' + attribute + "_id");
+		formElement = formElement ? formElement : document.querySelector('#issue_' + attribute);
+		formElement = formElement ? formElement : document.querySelector('#' + attribute);
+	}
 
 	// Checkbox specific case
 	let is_checkboxes = false;
@@ -159,31 +172,70 @@ const cloneEditForm = function(){
 		}
   	});
 
-  	// Specific Case : Description field
-  	if(!_CONF_EXCLUDED_FIELD_ID.includes("description") && document.querySelectorAll('div.issue.details .description').length){
-		const btn_edit = document.createElement('span');
-		btn_edit.classList.add('iconEdit');
-		btn_edit.innerHTML = SVG_EDIT;
-  		document.querySelector('div.issue.details .description > p strong').insertAdjacentElement("afterend", btn_edit);
-  		const formDescription = getEditFormHTML("description");
-  		formDescription.querySelector("#issue_description_dynamic").removeAttribute('data-tribute');
-  		document.querySelector('div.issue.details .description').insertBefore(formDescription, null);
-
-  		if (
-				typeof(CKEDITOR) === "object" &&
-				typeof(CKEDITOR.instances['issue_description'] !== "undefined") &&
-				typeof(CKEDITOR.instances['issue_description'].getData) === typeof(Function)
-		) {
-			const cfg = CKEDITOR.instances['issue_description'].config;
-			cfg.height = 100;
-			CKEDITOR.replace("issue_description_dynamic", cfg)
-		}else if (typeof(jsToolBar) === typeof(Function)) {
-			const DynamicDescriptionToolbar = new jsToolBar(document.querySelector('#issue_description_dynamic'));
-			DynamicDescriptionToolbar.setHelpLink('/help/en/wiki_syntax_common_mark.html');
-			DynamicDescriptionToolbar.setPreviewUrl('/issues/preview?issue_id=' + _ISSUE_ID + '&project_id=' + _PROJECT_ID); 
-			DynamicDescriptionToolbar.draw();
+	// Specific Case : Description field
+	if(!_CONF_EXCLUDED_FIELD_ID.includes("description")){
+		let descriptionContainer = document.querySelector('div.issue.details .description');
+		const issueDetails = document.querySelector('div.issue.details');
+		
+		// If description container doesn't exist, create it
+		if(!descriptionContainer && issueDetails) {
+			descriptionContainer = document.createElement('div');
+			descriptionContainer.className = 'description';
+			
+			// Create description header
+			const descHeader = document.createElement('p');
+			const descTitle = document.createElement('strong');
+			descTitle.textContent = '描述';
+			descHeader.appendChild(descTitle);
+			descriptionContainer.appendChild(descHeader);
+			
+			// Insert after attributes (as sibling of attributes)
+			const attributes = issueDetails.querySelector('div.attributes');
+			if(attributes && attributes.parentNode) {
+				// Insert after attributes
+				attributes.parentNode.insertBefore(descriptionContainer, attributes.nextSibling);
+			} else {
+				// Fallback: insert at the end of issue details
+				issueDetails.appendChild(descriptionContainer);
+			}
 		}
-  	}
+		
+		if(descriptionContainer) {
+			const descriptionHeader = descriptionContainer.querySelector('p strong');
+			if(descriptionHeader) {
+				const btn_edit = document.createElement('span');
+				btn_edit.classList.add('iconEdit');
+				btn_edit.innerHTML = SVG_EDIT;
+				descriptionHeader.insertAdjacentElement("afterend", btn_edit);
+			}
+			
+			const formDescription = getEditFormHTML("description");
+			if(formDescription) {
+				const descriptionInput = formDescription.querySelector("#issue_description_dynamic");
+				if(descriptionInput) {
+					descriptionInput.removeAttribute('data-tribute');
+				}
+				descriptionContainer.insertBefore(formDescription, null);
+
+				// Initialize toolbar after the element is inserted into DOM
+				setTimeout(() => {
+					if (typeof(CKEDITOR) !== "undefined" && CKEDITOR.instances['issue_description']) {
+						const cfg = CKEDITOR.instances['issue_description'].config;
+						cfg.height = 100;
+						if (CKEDITOR.instances['issue_description_dynamic']) {
+							CKEDITOR.instances['issue_description_dynamic'].destroy(true);
+						}
+						CKEDITOR.replace("issue_description_dynamic", cfg);
+					} else if (typeof(jsToolBar) !== "undefined" && document.querySelector('#issue_description_dynamic')) {
+						const DynamicDescriptionToolbar = new jsToolBar(document.querySelector('#issue_description_dynamic'));
+						DynamicDescriptionToolbar.setHelpLink('/help/en/wiki_syntax_common_mark.html');
+						DynamicDescriptionToolbar.setPreviewUrl('/issues/preview?issue_id=' + _ISSUE_ID + '&project_id=' + _PROJECT_ID); 
+						DynamicDescriptionToolbar.draw();
+					}
+				}, 0);
+			}
+		}
+	}
 
   	// Specific Case : Title field
   	if(!_CONF_EXCLUDED_FIELD_ID.includes("subject")){
@@ -230,20 +282,30 @@ document.querySelector('body').addEventListener(_CONF_LISTENER_TYPE_ICON, functi
 document.querySelector('body').addEventListener('click', function(e){
 	if(e.target.matches('.dynamicEditField .action.valid') || e.target.closest('.dynamicEditField .action.valid')){
 		e.preventDefault();
-		let inputs = e.target.closest('.dynamicEditField').querySelectorAll('*[name]');
+		let container = e.target.closest('.dynamicEditField');
+		let inputs = container.querySelectorAll('*[name]');
 		let formData = [];
 		let existingIndex = [];
+		
 		inputs.forEach(elt => {
 			let not_multiple = !elt.matches('input[type="radio"]') && !elt.matches('input[type="checkbox"]');
 			if(elt.matches('input[type="radio"]:checked') || elt.matches('input[type="checkbox"]:checked') || not_multiple){
 				if(!existingIndex.includes(elt.getAttribute('name'))){
 					existingIndex.push(elt.getAttribute('name'));
-					formData.push({"name" : elt.getAttribute('name'), "value" : elt.value})
+					let value = elt.value;
+					
+					// Handle CKEditor for description field
+					if(elt.id === 'issue_description_dynamic' && typeof(CKEDITOR) !== 'undefined' && CKEDITOR.instances['issue_description_dynamic']) {
+						value = CKEDITOR.instances['issue_description_dynamic'].getData();
+					}
+					
+					formData.push({"name" : elt.getAttribute('name'), "value" : value});
 				}
 			}
 		});
+		
 		sendData(formData);
-		e.target.closest('.dynamicEditField').classList.remove('open');
+		container.classList.remove('open');
 	}
 });
 
@@ -385,11 +447,15 @@ let sendData = function(serialized_data){
 					if(document.querySelector('#all_attributes')) document.querySelector('#all_attributes').innerHTML = doc.querySelector('#all_attributes').innerHTML;
 					if(document.querySelector('div.issue.details')) document.querySelector('div.issue.details').innerHTML = doc.querySelector('div.issue.details').innerHTML;
 					if(document.querySelector('#issue_lock_version')) document.querySelector('#issue_lock_version').value = doc.querySelector("#issue_lock_version").value;
-					if(document.querySelector('#tab-content-history')) {
-						if(_COMMENTS_IN_REVERSE_ORDER) {
-							document.querySelector('#tab-content-history').insertAdjacentElement('afterbegin', doc.querySelector('#history .journal.has-details:first-child'));
-						} else {
-							document.querySelector('#tab-content-history').appendChild(doc.querySelector('#history .journal.has-details:last-child'));
+					
+					// Update history - update the history content inside #history container
+					const newHistoryContent = doc.querySelector('#history');
+					if(newHistoryContent && newHistoryContent.innerHTML.trim()) {
+						let historyContainer = document.querySelector('#history');
+						
+						if(historyContainer) {
+							// Replace all history content inside #history
+							historyContainer.innerHTML = newHistoryContent.innerHTML;
 						}
 					}
 					

@@ -1,77 +1,86 @@
-# ✨  redmine_issue_dynamic_edit
-Add new interactive elements to the issue detail page to **dynamically update an issue’s attributes and custom fields**, directly within the details block, and **without any page refresh** (*JIRA-style inline editing*).
+# Redmine Issue Dynamic Edit
 
+Redmine插件，支持在问题详情页面动态编辑问题和自定义字段属性，无需刷新页面（类似JIRA的在线编辑功能）。
 
-### 🔴  What to include when opening an issue
->Please list:
->- The Redmine version you use
->- All installed plugins
->
->Conflicts may occur if another plugin modifies the same page elements.
->
->This plugin uses JavaScript extensively.
->
->Open your browser’s JS console ([HowTo](https://webmasters.stackexchange.com/a/77337)), reproduce the problem, and review the console output.
->Copy and paste the result into your GitHub issue and expand any relevant objects (for example, error data).
->
->These details will help identify whether the problem comes from an AJAX request or a JavaScript error.
+## 🎯 核心功能
 
-### 🔎  Example
+- ✅ 动态编辑所有问题属性（标题、描述、状态、优先级等）
+- ✅ 支持自定义字段的动态编辑
+- ✅ 集成CKEditor和jsToolBar编辑器，支持富文本格式
+- ✅ 智能表单，自动适配复选框、单选框、文件上传等特殊字段类型
+- ✅ 编辑历史自动刷新，无需手动刷新页面
+- ✅ 更新冲突检测，避免多人同时编辑造成数据丢失
+- ✅ 响应式设计，支持桌面端和移动端访问
+- ✅ 权限控制，严格遵守Redmine权限体系
 
-![Gif that represents dynamic edition of field from the detailled issue's view](/doc/edit.gif)
+## 📦 安装步骤
 
-### 📦  Installation
+```bash
+# 1. 进入Redmine插件目录
+cd {REDMINE_ROOT}/plugins
 
-* Clone the repository into your Redmine `plugins` directory : `git clone https://github.com/Ilogeek/redmine_issue_dynamic_edit.git` (ensure the folder name is `redmine_issue_dynamic_edit`)
-* Restart your Redmine instance
+# 2. 复制插件文件夹（确保文件夹名为 redmine_issue_dynamic_edit）
+cp -r /path/to/redmine_issue_dynamic_edit ./
 
-### ⚙  Configuration
+# 3. 重启Redmine服务
+```
 
-You can adjust the following options from Redmine’s Administration → Plugins → redmine_issue_dynamic_edit panel:
-* **\_CONF\_FORCE\_HTTPS** : forces all AJAX calls to use HTTPS (recommended to avoid Mixed Content issues). 
-* **\_CONF\_DISPLAY\_EDIT\_ICON** : controls how pencil icons appear for editable fields — set to single (hover each field individually) or block (hovering the details block shows all icons)
-* **\_CONF\_LISTENER\_TYPE\_VALUE** : defines the event type (`none`, `click`, `dblclick`) that opens an editor from the field value
-* **\_CONF\_LISTENER\_TYPE\_ICON** : defines the event type for the pencil icon (defaults to the same as `_CONF_LISTENER_TYPE_VALUE`)
-* **\_CONF\_LISTENER\_TARGET** : defines the clickable area that triggers editing
-* **\_CONF\_EXCLUDED\_FIELD\_ID** : comma-separated list of field IDs to exclude from editing (e.g. `TitleInput`, `DescriptionInput`, `statusListDropdown`)
-* **\_CONF\_CHECK\_ISSUE\_UPDATE\_CONFLICT** : if enabled, prevents overwriting changes made by other users.
+**安装要求：**
+- Redmine 4.0 或更高版本
+- Ruby 2.5+
 
-### 🎨  Customization
+## ⚙️ 配置说明
 
-You can customize the visual style in `assets/stylesheets/issue_dynamic_edit.css` to better match your theme. 
+访问 **管理 → 插件 → Redmine Issue Dynamic Edit** 进行配置：
 
-### 🆕  Changelog
+| 配置项 | 说明 | 可选值 | 默认值 |
+|--------|------|--------|--------|
+| 强制使用HTTPS | AJAX请求强制使用HTTPS | true/false | false |
+| 编辑图标显示方式 | single（悬停单个字段）或 block（悬停整个详情块） | single/block | single |
+| 字段值触发事件 | 点击字段值打开编辑器的事件类型 | none/click/dblclick | click |
+| 编辑图标触发事件 | 点击编辑图标打开编辑器的事件类型 | none/click/dblclick | click |
+| 可编辑区域 | 定义触发编辑的区域 | value/all | value |
+| 排除字段ID | 禁止编辑的字段ID列表（逗号分隔） | 字符串 | 空 |
+| 检测更新冲突 | 防止覆盖其他用户的更改 | true/false | true |
 
-* **v 0.9.3** : Add admin panel to settings section, fixes #127 #126 #96
-* **v 0.9.2** : JSToolbar fixed (#100)
-* **v 0.9.1** : Check version improved (avoiding update conflicts) : using [Redmine REST API](https://www.redmine.org/projects/redmine/wiki/rest_issues) and disabling check when tab is not focused (#97)
-* **v 0.9.0** : JS rewritten to remove jQuery code
-* **v 0.8.1** : fixed Github issue #89 : Issue version check (AJAX call) may give glitch while editing text + disable global event listener on ajaxSend
-* **v 0.8.0** : Complete rework. Compatible with last Redmine version. New settings added : `_CONF_CHECK_ISSUE_UPDATE_CONFLICT` (#70 #88). Removed external lib (FontAwesome) (#74). Mobile style added (#87). Print style added (#84). Bug fix (#79, #85)
-* **v 0.7.2** : New settings added into config file (`_CONF_DISPLAY_EDIT_ICON` and `_CONF_LISTENER_TYPE_ICON`) see Configuration part for more info ; new event `none` for `_CONF_LISTENER_TYPE_VALUE` disabling listener on value ; css fix
-* **v 0.7.1** : Fixed incorrect DOM structure if user has read only access to the issue (#61 #64)
-* **v 0.7.0** : Category filter by project added (#55) and prevent dialog closing when using fa-pencil selector (#59)
-* **v 0.6.9** : Category field support (Github request #54)
-* **v 0.6.8** : Checkboxes custom fields fixed (#53)
-* **v 0.6.7** : fixed Github issue #46 : text field focus issue
-* **v 0.6.6** : New configuration file + Multiple fixes (#30 #31 #35 #36 #37 #38 #41)
-* **v 0.6.5** : Checklists plugin support (and all other plugins that compute fields when there's an issue update) (Github requests #26 and #28) + custom url support (Github request #29)
-* **v 0.6.4** : version field with checkbox display is now supported, Target version and Assignee fields are also supported (Github request #24)
-* **v 0.6.3** : fixed Github issue #22 : DatepickerFallback raised an error
-* **v 0.6.2** : fixed Github issue #22 : long description is now supported (no more 414 errors)
-* **v 0.6.1** : fixed Github issue #20
-* **v 0.6.0** : **NOW WITH CUSTOM FIELDS SUPPORT** ! (Github #19)
-* **v 0.5.0** : fixed Github issue #18 : textarea fixed (jstoolbar or ckeditor)
-* **v 0.4.9** : fixed Github issue #17 : Datepicker fallback added for date fields
-* **v 0.4.8** : fixed Github issues #15 and #16
-* **v 0.4.7** : if error on dynamic update, put back old values in details block (fixed Github issue #8)
-* **v 0.4.6** : description is now dynamically editable (edit field appears if there's already a description written) (Github request #14)
-* **v 0.4.5** : fixed Github issue #13 : CSS display for custom attributes, added Title dynamic edition (Github request #14)
-* **v 0.4.4** : fixed Github issues #6, #12 : User can't update status until all required field are filled for this step of the issue
-* **v 0.4.3** : partially fixed Github issue #12 : Read only attributes can't be edited anymore. Dynamic refresh for read only attributes when status changes
-* **v 0.4.2** : fixed Github issue #10 : History list updated after modification
-* **v 0.4.1** : fixed Github issue #7 : update status list to follow Redmine workflow
-* **v 0.4.0** : fixed Github issues #2, #4, #9. Edited dropdown display
-* **v 0.3.0** : start date, due date, ratio and estimated time fields are now dynamically editable. Translation files added (en, fr). Log added in console when AJAX fails
-* **v 0.2.0** : fixed "conflict" when trying to add a note after an update from dropdowns. New method used, REST API is not required anymore
-* **v 0.1.0** : initial commit
+## 📝 支持的字段类型
+
+### 标准字段
+- 单行文本输入框（标题、日期等）
+- 多行文本域（描述、备注等）
+- 下拉选择框（状态、优先级、指派人等）
+- 复选框组
+- 单选按钮组
+- 文件上传
+
+### 自定义字段
+- 文本、多行文本
+- 列表、多选列表
+- 日期、布尔值
+- 文件、链接
+- 所有其他自定义字段类型
+
+## 🚀 使用方法
+
+1. 打开问题详情页面
+2. 将鼠标悬停在可编辑字段上
+3. 点击字段旁的✏️编辑图标或直接点击字段值
+4. 在弹出的编辑器中修改内容
+5. 点击✓保存更改或✗取消编辑
+
+**快捷键**：按`Esc`键可快速关闭编辑器
+
+## 📊 版本信息
+
+**当前版本**: 1.0.0
+
+### v1.0.0 (2025-02-11)
+- 🎉 完全兼容 Redmine 6.1.1
+- 修复描述字段编辑保存问题
+- 修复历史记录自动刷新问题
+- 修复无历史记录时编辑不显示历史模块问题
+- 优化编辑器初始化逻辑
+- 增强表单元素选择器兼容性
+- 改进CKEditor 4/5兼容性
+- 优化移动端体验
+- 新增description动态编辑功能（issue无description时可添加）
