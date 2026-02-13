@@ -1,6 +1,6 @@
-<%= stylesheet_link_tag 'excluded_tags.css', plugin: :redmine_issue_dynamic_edit %>
+<%= stylesheet_link_tag 'excluded_tags.css', plugin: :redmine_issue_edit_online %>
 
-<h3><%= t('settings_title', default: 'Redmine Issue Dynamic Edit - Configuration') %></h3>
+<h3><%= t('settings_title', default: 'Redmine Issue Edit Online - Configuration') %></h3>
 
 <p>
   <label for="settings_display_edit_icon"><%= t('settings_display_edit_icon') %></label>
@@ -10,17 +10,17 @@
 
 <p>
   <label for="settings_listener_type_value"><%= t('settings_listener_type_value') %></label>
-  <%= select_tag 'settings[listener_type_value]', options_for_select([['Click','click'], ['Double click','dblclick'], ['None','none']], @settings[:listener_type_value]) %>
+  <%= select_tag 'settings[listener_type_value]', options_for_select([[t('option_click'), 'click'], [t('option_double_click'), 'dblclick'], [t('option_none'), 'none']], @settings[:listener_type_value]) %>
 </p>
 
 <p>
   <label for="settings_listener_type_icon"><%= t('settings_listener_type_icon') %></label>
-  <%= select_tag 'settings[listener_type_icon]', options_for_select([['Click','click'], ['Double click','dblclick'], ['None','none']], @settings[:listener_type_icon]) %>
+  <%= select_tag 'settings[listener_type_icon]', options_for_select([[t('option_click'), 'click'], [t('option_double_click'), 'dblclick'], [t('option_none'), 'none']], @settings[:listener_type_icon]) %>
 </p>
 
 <p>
   <label for="settings_listener_target"><%= t('settings_listener_target') %></label>
-  <%= select_tag 'settings[listener_target]', options_for_select([['Value','value'], ['Pencil icon','iconEdit'], ['Label','label'], ['All','all']], @settings[:listener_target]) %>
+  <%= select_tag 'settings[listener_target]', options_for_select([[t('option_value'),'value'], [t('option_pencil_icon'),'iconEdit'], [t('option_label'),'label'], [t('option_all'),'all']], @settings[:listener_target]) %>
   <!--<em class="info"><%= t('settings_listener_target_explanation') %></em>-->
 </p>
 
@@ -45,4 +45,4 @@
   <em class="info"><%= t('settings_force_https_explanation') %></em>
 </p>
 
-<%= javascript_include_tag 'excluded_tags.js', plugin: :redmine_issue_dynamic_edit %>
+<%= javascript_include_tag 'excluded_tags.js', plugin: :redmine_issue_edit_online %>

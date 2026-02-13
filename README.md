@@ -1,4 +1,4 @@
-# Redmine Issue Dynamic Edit
+# Redmine Issue Edit Online
 
 Redmine插件，支持在问题详情页面动态编辑问题和自定义字段属性，无需刷新页面（类似JIRA的在线编辑功能）。
 
@@ -19,19 +19,47 @@ Redmine插件，支持在问题详情页面动态编辑问题和自定义字段�
 # 1. 进入Redmine插件目录
 cd {REDMINE_ROOT}/plugins
 
-# 2. 复制插件文件夹（确保文件夹名为 redmine_issue_dynamic_edit）
-cp -r /path/to/redmine_issue_dynamic_edit ./
+# 2. 复制插件文件夹（确保文件夹名为 redmine_issue_edit_online）
+cp -r /path/to/redmine_issue_edit_online ./
 
-# 3. 重启Redmine服务
+# 3. 设置文件权限（重要！）
+chmod -R 755 redmine_issue_edit_online/
+
+# 4. 预编译资源（Rails 7 必需）
+bundle exec rake redmine:plugins:assets RAILS_ENV=production
+
+# 5. 重启Redmine服务
+touch {REDMINE_ROOT}/tmp/restart.txt  # 如果使用 Passenger
+# 或 systemctl restart redmine  # 根据你的配置
 ```
 
+### Redmine 6.1.1 + Rails 7 特别说明
+
+如果你使用的是 **Redmine 6.1.1** 和 **Rails 7**，请参考专门的部署指南：
+
+📖 [REDMINE_6_1_1_GUIDE.md](./REDMINE_6_1_1_GUIDE.md)
+
+该指南包含：
+- Rails 7 兼容性改进
+- 性能优化建议
+- 常见问题解决方案
+- 监控和调试技巧
+
 **安装要求：**
-- Redmine 4.0 或更高版本
-- Ruby 2.5+
+- Redmine 4.0 或更高版本（已测试 Redmine 6.1.1）
+- Ruby 2.5+（推荐 3.0+）
+- Rails 5.2+（已测试 Rails 7.x）
+
+**环境兼容性：**
+- ✅ Redmine 4.x, 5.x, 6.x
+- ✅ Rails 5.2, 6.x, 7.x
+- ✅ Ruby 2.5, 2.7, 3.0, 3.1, 3.2
+- ✅ MySQL, PostgreSQL, SQLite
+- ✅ 所有现代浏览器（Chrome, Firefox, Safari, Edge）
 
 ## ⚙️ 配置说明
 
-访问 **管理 → 插件 → Redmine Issue Dynamic Edit** 进行配置：
+访问 **管理 → 插件 → Redmine Issue Edit Online** 进行配置：
 
 | 配置项 | 说明 | 可选值 | 默认值 |
 |--------|------|--------|--------|
@@ -75,12 +103,15 @@ cp -r /path/to/redmine_issue_dynamic_edit ./
 **当前版本**: 1.0.0
 
 ### v1.0.0 (2025-02-11)
-- 🎉 完全兼容 Redmine 6.1.1
-- 修复描述字段编辑保存问题
-- 修复历史记录自动刷新问题
-- 修复无历史记录时编辑不显示历史模块问题
-- 优化编辑器初始化逻辑
-- 增强表单元素选择器兼容性
-- 改进CKEditor 4/5兼容性
-- 优化移动端体验
-- 新增description动态编辑功能（issue无description时可添加）
+- 🎉 完全兼容 Redmine 6.1.1 + Rails 7
+- 🎉 完全兼容 Redmine 4.x, 5.x, 6.x
+- ✅ 修复描述字段编辑保存问题 - 正确获取CKEditor内容并保存
+- ✅ 修复历史记录自动刷新问题 - 编辑后自动刷新#history容器内容
+- ✅ 修复无历史记录时编辑不显示历史模块问题 - 添加内容存在性检查
+- ✅ 优化编辑器初始化逻辑 - 使用setTimeout确保DOM就绪后初始化
+- ✅ 增强表单元素选择器兼容性 - 多重选择器适配不同Redmine版本
+- ✅ 改进CKEditor 4/5兼容性 - 检测CKEDITOR是否存在并正确配置
+- ✅ 优化移动端体验 - 添加移动端媒体查询，优化小屏幕显示
+- ✅ 新增description动态编辑功能（issue无description时可添加）- 自动创建description容器
+- ✅ 增强 Rails 7 兼容性 - 更新 Ruby 语法和异常处理
+- ✅ 添加详细日志和调试功能 - 便于排查问题

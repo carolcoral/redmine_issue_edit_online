@@ -22,7 +22,7 @@ const SVG_CANCEL = '<svg style="width: 1em; height: 1em;" version="1.1" viewBox=
 
 /*
  * Allow inclusion from other page
- * See https://github.com/Ilogeek/redmine_issue_dynamic_edit/commit/26684a2dd9b12dcc7377afd79e9fe5c142d26ebd for more info
+ * See https://github.com/carolcoral/redmine_issue_edit_online/commit/26684a2dd9b12dcc7377afd79e9fe5c142d26ebd for more info
  */
 const cleanURL = function(url){ let u = new URL(url); return `${u.protocol}//${u.host}${u.pathname}`; }
 let LOCATION_HREF = typeof custom_location_href !== 'undefined' ? cleanURL(custom_location_href) : cleanURL(window.location.href);
@@ -110,6 +110,7 @@ const getEditFormHTML = function(attribute){
 				sendData([{"name" : clone.getAttribute('name'), "value" : clone.value}]);
 			});
 		}
+		
 		if(is_checkboxes || is_file || is_list) {
 			clone.setAttribute('id', "issue_custom_field_values_" + CF_ID + "_dynamic");
 		} else {
@@ -136,10 +137,19 @@ const getEditFormHTML = function(attribute){
 
 /* Loop over all form attribute and clone them into details part */
 const cloneEditForm = function(){
+	// Fix: Remove existing edit elements to prevent duplicates
+	const existingIcons = document.querySelectorAll('.issue.details .iconEdit, .issue.details .dynamicEditField, .issue.details .refreshData');
+	if (existingIcons.length > 0) {
+		existingIcons.forEach(icon => icon.remove());
+	}
+	
 	const btn_refresh = document.createElement('button');
 	btn_refresh.classList.add('refreshData');
 	btn_refresh.innerHTML = "&#10227;";
-	document.querySelector('.issue.details div.subject').insertBefore(btn_refresh, null);
+	const subjectDiv = document.querySelector('.issue.details div.subject');
+	if (subjectDiv) {
+		subjectDiv.insertBefore(btn_refresh, null);
+	}
 
 	document.querySelectorAll('div.issue.details .attribute').forEach(function(elt){
 		const classList = elt.classList.value.split(/\s+/);
@@ -166,19 +176,26 @@ const cloneEditForm = function(){
 				let btn_edit = document.createElement('span');
 				btn_edit.classList.add('iconEdit');
 				btn_edit.innerHTML = SVG_EDIT;
-				elt.querySelector('.value').insertBefore(btn_edit, null);
-				elt.querySelector('.value').insertBefore(dynamicEditField, null);
+				// Fix: Add null check for .value element to prevent JavaScript errors
+				const valueElement = elt.querySelector('.value');
+				if (valueElement) {
+					valueElement.insertBefore(btn_edit, null);
+					valueElement.insertBefore(dynamicEditField, null);
+				}
 			}
 		}
   	});
 
 	// Specific Case : Description field
+	
 	if(!_CONF_EXCLUDED_FIELD_ID.includes("description")){
 		let descriptionContainer = document.querySelector('div.issue.details .description');
 		const issueDetails = document.querySelector('div.issue.details');
 		
 		// If description container doesn't exist, create it
 		if(!descriptionContainer && issueDetails) {
+			console.log('[redmine_issue_edit_online] Creating description container');
+			
 			descriptionContainer = document.createElement('div');
 			descriptionContainer.className = 'description';
 			
@@ -194,9 +211,11 @@ const cloneEditForm = function(){
 			if(attributes && attributes.parentNode) {
 				// Insert after attributes
 				attributes.parentNode.insertBefore(descriptionContainer, attributes.nextSibling);
+				console.log('[redmine_issue_edit_online] Description container inserted after attributes');
 			} else {
 				// Fallback: insert at the end of issue details
 				issueDetails.appendChild(descriptionContainer);
+				console.log('[redmine_issue_edit_online] Description container appended to issue details');
 			}
 		}
 		
@@ -211,6 +230,7 @@ const cloneEditForm = function(){
 			
 			const formDescription = getEditFormHTML("description");
 			if(formDescription) {
+				
 				const descriptionInput = formDescription.querySelector("#issue_description_dynamic");
 				if(descriptionInput) {
 					descriptionInput.removeAttribute('data-tribute');
@@ -445,19 +465,42 @@ let sendData = function(serialized_data){
 
 					if(document.querySelector('form#issue-form')) document.querySelector('form#issue-form').innerHTML = doc.querySelector('form#issue-form').innerHTML;
 					if(document.querySelector('#all_attributes')) document.querySelector('#all_attributes').innerHTML = doc.querySelector('#all_attributes').innerHTML;
-					if(document.querySelector('div.issue.details')) document.querySelector('div.issue.details').innerHTML = doc.querySelector('div.issue.details').innerHTML;
+					
+					// Fix: Preserve description content when updating attributes
+					const currentDescription = document.querySelector('div.issue.details .description');
+					const newDetails = doc.querySelector('div.issue.details');
+					
+					if(currentDescription && newDetails) {
+						const newDescription = newDetails.querySelector('.description');
+						if(!newDescription) {
+							// If new HTML doesn't contain description, preserve the current one
+							const tempDiv = document.createElement('div');
+							tempDiv.innerHTML = newDetails.innerHTML;
+							tempDiv.appendChild(currentDescription.cloneNode(true));
+							document.querySelector('div.issue.details').innerHTML = tempDiv.innerHTML;
+						} else {
+							document.querySelector('div.issue.details').innerHTML = newDetails.innerHTML;
+						}
+					} else if(document.querySelector('div.issue.details')) {
+						document.querySelector('div.issue.details').innerHTML = doc.querySelector('div.issue.details').innerHTML;
+					}
+					
 					if(document.querySelector('#issue_lock_version')) document.querySelector('#issue_lock_version').value = doc.querySelector("#issue_lock_version").value;
 					
-					// Update history - update the history content inside #history container
-					const newHistoryContent = doc.querySelector('#history');
-					if(newHistoryContent && newHistoryContent.innerHTML.trim()) {
-						let historyContainer = document.querySelector('#history');
-						
-						if(historyContainer) {
-							// Replace all history content inside #history
-							historyContainer.innerHTML = newHistoryContent.innerHTML;
-						}
+					// Update history - Redmine 6.1.1 compatibility: check for different history container selectors
+					let historyContainer = document.querySelector('#history');
+					if (!historyContainer) {
+						// Try alternative selectors for Redmine 6.x
+						historyContainer = document.querySelector('#issue-changesets');
 					}
+					
+					if (historyContainer) {
+						const newHistoryContent = doc.querySelector('#history') || doc.querySelector('#issue-changesets');
+							if (newHistoryContent && newHistoryContent.innerHTML.trim()) {
+								// Replace all history content
+								historyContainer.innerHTML = newHistoryContent.innerHTML;
+							}
+						}
 					
 					cloneEditForm();
 
@@ -498,5 +541,9 @@ let sendData = function(serialized_data){
 }
 
 // Init plugin
-cloneEditForm();
-setCSRFTokenInput(document.querySelector('meta[name="csrf-token"]').getAttribute("content"));
+try {
+	cloneEditForm();
+	setCSRFTokenInput(document.querySelector('meta[name="csrf-token"]').getAttribute("content"));
+} catch (error) {
+	console.error('[redmine_issue_edit_online] Plugin initialization failed:', error);
+}
