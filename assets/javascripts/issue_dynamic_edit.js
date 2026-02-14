@@ -485,6 +485,19 @@ let sendData = function(serialized_data){
 						document.querySelector('div.issue.details').innerHTML = doc.querySelector('div.issue.details').innerHTML;
 					}
 					
+					// Fix: Preserve tab-notes content when updating attributes
+					const currentTabNotes = document.querySelector('#tab-notes');
+					if(currentTabNotes) {
+						const newTabNotes = doc.querySelector('#tab-notes');
+						if(!newTabNotes && document.querySelector('div.issue.details')) {
+							// If new HTML doesn't contain tab-notes, preserve the current one
+							const detailsContainer = document.querySelector('div.issue.details');
+							if(detailsContainer.parentNode) {
+								detailsContainer.parentNode.insertBefore(currentTabNotes.cloneNode(true), detailsContainer.nextSibling);
+							}
+						}
+					}
+					
 					if(document.querySelector('#issue_lock_version')) document.querySelector('#issue_lock_version').value = doc.querySelector("#issue_lock_version").value;
 					
 					// Update history - Redmine 6.1.1 compatibility: check for different history container selectors
